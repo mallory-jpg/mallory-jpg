@@ -1,0 +1,32 @@
+name: Daily edition
+
+# Reprints the README dateline and Late Wire once a day.
+on:
+  schedule:
+    - cron: "5 6 * * *" # 00:05 in Houston (CST)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-edition
+  cancel-in-progress: true
+
+jobs:
+  print:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Print today's edition
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_USER: ${{ github.repository_owner }}
+        run: scripts/print-edition.sh
+      - name: Commit if the edition changed
+        run: |
+          git diff --quiet README.md && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Print the daily edition" README.md
+          git push
